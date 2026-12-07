@@ -253,6 +253,8 @@ def link(request, **params):
 def listar(request: Request,
            regime: Regime | None = None,
            responsavel: Responsavel | None = None,
+           busca: str | None = Query(None, min_length=2, max_length=60,
+                                     description="Trecho do nome do cliente"),
            pagina: int = Query(1, ge=1),
            por_pagina: int = Query(10, ge=1, le=50)):
     filtros, valores = [], []
@@ -262,6 +264,9 @@ def listar(request: Request,
     if responsavel:
         filtros.append("responsavel = ?")
         valores.append(responsavel)
+    if busca:
+        filtros.append("nome LIKE ?")
+        valores.append(f"%{busca}%")
     where = " WHERE " + " AND ".join(filtros) if filtros else ""
     with banco.conectar() as con:
         total = con.execute("SELECT COUNT(*) FROM clientes" + where,

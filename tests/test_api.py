@@ -44,6 +44,14 @@ def test_lista_com_filtro_e_paginacao(cliente):
     assert "proxima" in corpo["links"]
 
 
+def test_busca_por_trecho_do_nome(cliente):
+    r = cliente.get("/v1/clientes?busca=padaria", headers=LEITURA)
+    corpo = r.json()
+    assert r.status_code == 200
+    assert corpo["total"] == 1
+    assert corpo["itens"][0]["nome"] == "Padaria Pão do Cerrado"
+
+
 def test_inclui_e_devolve_location(cliente):
     r = cliente.post("/v1/clientes", json=NOVO, headers=ESCRITA)
     assert r.status_code == 201
