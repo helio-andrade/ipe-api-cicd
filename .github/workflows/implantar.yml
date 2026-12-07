@@ -18,7 +18,7 @@ on:
         type: choice
         options: [homologacao, producao]
       tag:
-        description: Versão da imagem (ex.: 1.0.0)
+        description: "Versão da imagem (ex.: 1.0.0)"
         type: string
         required: true
 
