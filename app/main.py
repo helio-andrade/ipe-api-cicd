@@ -18,6 +18,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app import banco
 
+VERSAO = os.environ.get("APP_VERSAO", "dev")
+
 # ---------------------------------------------------------------- chaves
 CHAVES = {}
 for variavel, perfil in (("IPE_CHAVE_ESCRITA", "escrita"),
@@ -109,7 +111,7 @@ async def ciclo(app):
 
 app = FastAPI(
     title="API de clientes da Contabilidade Ipê",
-    version="1.0.0",
+    version=VERSAO,
     description="Cadastro dos clientes do escritório. Toda rota pede a "
                 "chave no cabeçalho X-API-Key; incluir, alterar e excluir "
                 "pedem a chave de escrita.",
@@ -355,6 +357,14 @@ def excluir(id: int):
 
 
 app.include_router(rotas)
+
+
+@app.get("/saude", tags=["operação"],
+         summary="Verificação de saúde, usada pela esteira após o deploy")
+def saude():
+    with banco.conectar() as con:
+        con.execute("SELECT 1")
+    return {"status": "OK", "versao": VERSAO}
 
 
 # ------------------------------------------- erros como problem+json

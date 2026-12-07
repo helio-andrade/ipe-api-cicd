@@ -23,6 +23,12 @@ def cliente(tmp_path, monkeypatch):
         yield c
 
 
+def test_saude_sem_chave(cliente):
+    r = cliente.get("/saude")
+    assert r.status_code == 200
+    assert r.json()["status"] == "ok"
+
+
 def test_sem_chave_da_401(cliente):
     r = cliente.get("/v1/clientes")
     assert r.status_code == 401
