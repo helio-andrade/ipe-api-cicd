@@ -364,7 +364,7 @@ app.include_router(rotas)
 def saude():
     with banco.conectar() as con:
         con.execute("SELECT 1")
-    return {"status": "OK", "versao": VERSAO}
+    return {"status": "ok", "versao": VERSAO}
 
 
 # ------------------------------------------- erros como problem+json
