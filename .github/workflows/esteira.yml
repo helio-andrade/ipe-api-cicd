@@ -71,6 +71,7 @@ jobs:
     with:
       ambiente: homologacao
       tag: ${{ needs.imagem.outputs.tag }}
+    secrets: inherit
 
   producao:
     if: github.ref_type == 'tag'
@@ -82,3 +83,4 @@ jobs:
     with:
       ambiente: producao
       tag: ${{ needs.imagem.outputs.tag }}
+    secrets: inherit
