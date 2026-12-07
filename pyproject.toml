@@ -1,0 +1,12 @@
+[project]
+name = "ipe-api"
+version = "1.0.0"
+requires-python = ">=3.14"
+
+[tool.ruff]
+line-length = 88
+target-version = "py314"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
