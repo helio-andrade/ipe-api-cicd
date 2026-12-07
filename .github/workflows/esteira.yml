@@ -1,0 +1,84 @@
+# Entrega contínua: push na main vai até a homologação;
+# uma tag de versão (v1.2.3) vai também para a produção, com aprovação.
+name: Esteira
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*.*.*"]
+
+concurrency:
+  group: esteira-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    uses: ./.github/workflows/ci.yml
+
+  imagem:
+    name: imagem
+    needs: testes
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Baixa o código
+        uses: actions/checkout@v7
+
+      - name: Define as tags da imagem
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,prefix=sha-
+
+      - name: Entra no GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepara o Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Gera e publica a imagem
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: VERSAO=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  homologacao:
+    needs: imagem
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/implantar.yml
+    with:
+      ambiente: homologacao
+      tag: ${{ needs.imagem.outputs.tag }}
+
+  producao:
+    if: github.ref_type == 'tag'
+    needs: [imagem, homologacao]
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/implantar.yml
+    with:
+      ambiente: producao
+      tag: ${{ needs.imagem.outputs.tag }}

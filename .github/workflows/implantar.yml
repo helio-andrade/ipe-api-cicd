@@ -1,0 +1,74 @@
+# Deploy no servidor (runner self-hosted). Chamado pela esteira ou à mão,
+# pela aba Actions, para voltar a uma versão anterior (rollback).
+name: Implantar
+
+on:
+  workflow_call:
+    inputs:
+      ambiente:
+        type: string
+        required: true
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      ambiente:
+        description: Ambiente
+        type: choice
+        options: [homologacao, producao]
+      tag:
+        description: "Versão da imagem (ex.: 1.0.0)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  implantar:
+    name: implantar (${{ inputs.ambiente }})
+    runs-on: [self-hosted, linux, ipe]
+    environment:
+      name: ${{ inputs.ambiente }}
+      url: ${{ vars.URL }}
+    concurrency:
+      group: implantar-${{ inputs.ambiente }}
+      cancel-in-progress: false
+    env:
+      PROJETO: ipe-${{ inputs.ambiente }}
+      TAG: ${{ inputs.tag }}
+      PORTA: ${{ vars.PORTA }}
+      IPE_CHAVE_ESCRITA: ${{ secrets.IPE_CHAVE_ESCRITA }}
+      IPE_CHAVE_LEITURA: ${{ secrets.IPE_CHAVE_LEITURA }}
+    steps:
+      - name: Baixa o compose.yaml
+        uses: actions/checkout@v7
+
+      - name: Entra no GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Baixa a imagem ${{ inputs.tag }}
+        run: docker compose -p "$PROJETO" pull
+
+      - name: Troca o contêiner
+        run: docker compose -p "$PROJETO" up -d --wait --wait-timeout 90
+
+      - name: Confere a /saude
+        run: |
+          resposta=$(curl -fsS --retry 5 --retry-connrefused --retry-delay 2 \
+                     "http://127.0.0.1:$PORTA/saude")
+          echo "$resposta"
+          versao=$(echo "$resposta" | jq -r .versao)
+          if [ "$versao" != "$TAG" ]; then
+            echo "::error::Esperava a versão $TAG e a API respondeu $versao"
+            exit 1
+          fi
+          echo "### $PROJETO no ar com a versão $versao" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sai do registry
+        if: always()
+        run: docker logout ghcr.io

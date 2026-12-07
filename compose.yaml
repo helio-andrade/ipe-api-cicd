@@ -1,0 +1,16 @@
+# Um mesmo arquivo para os dois ambientes: o projeto (-p) separa
+# homologação e produção, e as variáveis vêm do environment do GitHub.
+services:
+  api:
+    image: ghcr.io/helio-andrade/ipe-api-cicd:${TAG:?defina TAG}
+    restart: unless-stopped
+    ports:
+      - "${PORTA:?defina PORTA}:8000"
+    environment:
+      IPE_CHAVE_ESCRITA: ${IPE_CHAVE_ESCRITA:?defina IPE_CHAVE_ESCRITA}
+      IPE_CHAVE_LEITURA: ${IPE_CHAVE_LEITURA:?defina IPE_CHAVE_LEITURA}
+    volumes:
+      - dados:/dados
+
+volumes:
+  dados:
